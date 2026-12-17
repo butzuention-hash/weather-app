@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 import sqlite3
 import threading
 from datetime import datetime, timezone
@@ -11,7 +12,8 @@ from typing import Any
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 DATA_DIR = BASE_DIR / "data"
-DB_PATH = DATA_DIR / "weather_hub.db"
+IS_VERCEL = bool(os.environ.get("VERCEL"))
+DB_PATH = Path("/tmp/weather_hub.db") if IS_VERCEL else (DATA_DIR / "weather_hub.db")
 
 _DB_LOCK = threading.RLock()
 
@@ -27,7 +29,7 @@ def make_coord_key(lat: float, lon: float) -> str:
 
 
 def _connect() -> sqlite3.Connection:
-    DATA_DIR.mkdir(parents=True, exist_ok=True)
+    DB_PATH.parent.mkdir(parents=True, exist_ok=True)
     conn = sqlite3.connect(str(DB_PATH), timeout=15.0, check_same_thread=False)
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA journal_mode=WAL;")

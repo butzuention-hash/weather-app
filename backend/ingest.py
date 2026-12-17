@@ -392,15 +392,20 @@ def get_or_ingest_dashboard(
 
 def export_static_snapshot(out_path: Path = STATIC_SNAPSHOT_PATH) -> Path | None:
     """Export primary stored dashboard snapshot to JSON for static/GitHub Pages fallback."""
+    if db.IS_VERCEL:
+        return None
     locations = db.list_locations_with_latest()
     if not locations:
         return None
     primary = next((l for l in locations if l["name"] == "서울"), locations[0])
     payload = build_dashboard_payload(primary, cache_hit=True)
     payload["backend_mode"] = "static-snapshot"
-    out_path.parent.mkdir(parents=True, exist_ok=True)
-    out_path.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
-    return out_path
+    try:
+        out_path.parent.mkdir(parents=True, exist_ok=True)
+        out_path.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+        return out_path
+    except OSError:
+        return None
 
 
 def seed_default_locations(force: bool = False) -> None:
